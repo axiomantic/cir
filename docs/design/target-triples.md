@@ -93,6 +93,13 @@ The host auto-detection uses one signal per platform:
 - **Windows**: `sysconfig.get_platform()` -- returns `win-amd64`, `win32`, or
   `win-arm64`. Mapped to LLVM-style triples (e.g., `x86_64-pc-windows-msvc`).
 
+On Android, `HOST_GNU_TYPE` can omit the API level required by LLVM, producing
+an unversioned `*-android` or `*-androideabi` suffix. When that happens,
+headerkit appends the in-process Python build API level from
+`sys.getandroidapilevel()` (falling back to `ANDROID_API_LEVEL` in sysconfig),
+while leaving already-versioned triples unchanged. This avoids invoking
+`clang` and keeps detection tied to the running Python process.
+
 For cross-compilation, headerkit accepts full triples or convenient 2-component
 shorthands (`x86_64-linux`, `aarch64-darwin`, `win64`, `wasm32-wasi`) and automatically
 parses them into structured `TargetTriple` representations.
