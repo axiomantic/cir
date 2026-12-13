@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Upgrade Polyform repository template from `v0.2.2` to `v0.8.1`: adopt free-threaded Python CI matrix (`3.12`, `3.13t`, `3.14t`), workspace-hashed `.envrc` cache configuration, repository protection ruleset (`.github/rulesets/main-protection.json` and `scripts/protect_repo.py`), template onboarding/update scripts (`scripts/onboard.py` and `just update-template` / `just finish-onboarding`), default-ignore dotfile `.gitignore` rules, and `[tool.hatch.metadata] allow-direct-references = true`.
+
 ### Fixed
 - `TreeSitterBackend`: reject malformed unnamed bitfield declarations carrying
   sibling `ERROR` nodes (fixes compatibility with `tree-sitter >= 0.27` error

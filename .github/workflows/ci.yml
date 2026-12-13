@@ -24,10 +24,14 @@ jobs:
           gitleaks detect --verbose --redact
 
   test-python:
-    name: Python (3.12)
+    name: Python (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13t", "3.14t"]
     steps:
       - uses: actions/checkout@v4
 
@@ -37,20 +41,21 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
 
       - name: Install dependencies
         run: |
-          uv pip install --system -e ".[dev]"
+          uv pip install --system --python ${{ matrix.python-version }} -e ".[dev]"
 
       - name: ruff check
-        run: uv run ruff check .
+        run: python -m ruff check .
 
       - name: ruff format
-        run: uv run ruff format --check .
+        run: python -m ruff format --check .
 
       - name: mypy
-        run: uv run mypy --strict headerkit/
+        run: python -m mypy --strict headerkit/
 
       - name: pytest
-        run: uv run pytest tests/test_public_api.py
+        run: python -m pytest tests/test_public_api.py
