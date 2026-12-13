@@ -64,16 +64,23 @@ jobs:
           echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
       - name: Install LLVM 22 (Windows)
         if: runner.os == 'Windows'
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Remove-Item 'C:\Program Files\LLVM' -Recurse -Force -ErrorAction SilentlyContinue
+          # windows-latest ships VS 18 / MSVC 14.52 headers (STL1000 requires Clang >= 22)
+          # alongside preinstalled LLVM 20.x. Extract the official NSIS archive directly
+          # with 7z to avoid NSIS /S hanging on existing registry state.
+          $llvmDir = 'C:\Program Files\LLVM'
+          Remove-Item $llvmDir -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $llvmDir -Force | Out-Null
           $installer = Join-Path $env:TEMP 'LLVM-22.1.8-win64.exe'
           curl.exe -fsSL -o $installer 'https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe'
-          $proc = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
-          if ($proc.ExitCode -ne 0) {
-            throw "LLVM installer exited with code $($proc.ExitCode)"
+          & 7z x $installer "-o$llvmDir" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            throw "7z extraction failed with exit code $LASTEXITCODE"
           }
+          Remove-Item (Join-Path $llvmDir '$PLUGINSDIR') -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item $installer -Force -ErrorAction SilentlyContinue
           echo 'C:\Program Files\LLVM\bin' >> $env:GITHUB_PATH
       - name: Verify LLVM (Windows)
@@ -84,6 +91,7 @@ jobs:
           clang --version
           which clang
           clang --version | grep -q 'clang version 22\.'
+          test -f "/c/Program Files/LLVM/bin/libclang.dll"
       # The Nim end-to-end gates -- the ones that compile, link and execute the
       # scaffolded output -- skipped on every leg because no workflow installed
       # Nim, and a skip is the same colour as a pass.
