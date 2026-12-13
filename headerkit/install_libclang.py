@@ -245,7 +245,7 @@ def verify_libclang(*, quiet: bool = False) -> bool:
 
 
 # Latest stable LLVM version known to have ARM64 Windows builds
-DEFAULT_LLVM_VERSION = "21.1.8"
+DEFAULT_LLVM_VERSION = "22.1.8"
 
 
 def _try_pip_install_libclang(*, quiet: bool = False) -> bool:

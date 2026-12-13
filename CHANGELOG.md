@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `TreeSitterBackend`: reject malformed unnamed bitfield declarations carrying
+  sibling `ERROR` nodes (fixes compatibility with `tree-sitter >= 0.27` error
+  recovery).
+- `headerkit.install_libclang`: bump `DEFAULT_LLVM_VERSION` from `21.1.8` to
+  `22.1.8` for compatibility with MSVC 14.52+ (`STL1000`).
 - `headerkit._target`: on Android, recover the API-versioned target triple from
   Python's built-in Android API level when `HOST_GNU_TYPE` reports an
   unversioned `*-android` or `*-androideabi` triple, without spawning a
