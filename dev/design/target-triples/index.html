@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2378,6 +2378,12 @@ into the Python build at compile time.</p>
 <li><strong>Windows</strong>: <code>sysconfig.get_platform()</code> -- returns <code>win-amd64</code>, <code>win32</code>, or
   <code>win-arm64</code>. Mapped to LLVM-style triples (e.g., <code>x86_64-pc-windows-msvc</code>).</li>
 </ul>
+<p>On Android, <code>HOST_GNU_TYPE</code> can omit the API level required by LLVM, producing
+an unversioned <code>*-android</code> or <code>*-androideabi</code> suffix. When that happens,
+headerkit appends the in-process Python build API level from
+<code>sys.getandroidapilevel()</code> (falling back to <code>ANDROID_API_LEVEL</code> in sysconfig),
+while leaving already-versioned triples unchanged. This avoids invoking
+<code>clang</code> and keeps detection tied to the running Python process.</p>
 <p>For cross-compilation, headerkit accepts full triples or convenient 2-component
 shorthands (<code>x86_64-linux</code>, <code>aarch64-darwin</code>, <code>win64</code>, <code>wasm32-wasi</code>) and automatically
 parses them into structured <code>TargetTriple</code> representations.</p>
