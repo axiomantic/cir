@@ -1,9 +1,32 @@
+# Default: ignore all dotfiles and dotdirectories
+.*
+
+# Explicit dotfile opt-ins (tracked template standards)
+!.gitignore
+!.editorconfig
+!.envrc
+!.gitleaks.toml
+!.pre-commit-config.yaml
+!.copier-answers.yml
+!.github/
+!.momus.yaml
+
+# Swarm ceremony and transient files
+garden.toml
+garden-swarm.json
+garden-prompts.md
+implementation_plan.md
+understanding.md
+audit_report.md
+adversarial_code_review_plan.md
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
 
 # C extensions / shared libraries
+*.out
 *.so
 *.dylib
 *.dll

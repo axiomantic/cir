@@ -24,10 +24,14 @@ jobs:
           gitleaks detect --verbose --redact
 
   test-python:
-    name: Python (3.12)
+    name: Python (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13t", "3.14t"]
     steps:
       - uses: actions/checkout@v4
 
@@ -37,20 +41,41 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
 
       - name: Install dependencies
         run: |
-          uv pip install --system -e ".[dev]"
+          if [ "${{ matrix.python-version }}" = "3.13t" ]; then
+            # cffi>=1.15 (in [test]) and ast-serialize/PyO3 (via mypy in [lint])
+            # explicitly reject CPython 3.13t; tree-sitter-cpp==0.23.4 hardcodes
+            # Py_LIMITED_API (unsupported on free-threaded builds). Install all
+            # compatible extras and tools natively on 3.13t.
+            uv pip install --system --python ${{ matrix.python-version }} \
+              -e ".[docs]" \
+              "pytest>=9,<10" "pytest-timeout>=2,<3" "pytest-tripwire>=0.20,<1" \
+              "dirty-equals>=0.11,<1" "cython>=3,<4" "setuptools>=65" \
+              "ruff==0.17.4" "tree-sitter>=0.23" "tree-sitter-c>=0.23"
+          elif [ "${{ matrix.python-version }}" = "3.14t" ]; then
+            # tree-sitter-cpp==0.23.4 (latest on PyPI) hardcodes Py_LIMITED_API,
+            # which CPython free-threaded headers reject. All other extras
+            # (test including cffi, lint including mypy, docs, tree-sitter,
+            # tree-sitter-c) install and run cleanly on 3.14t.
+            uv pip install --system --python ${{ matrix.python-version }} \
+              -e ".[test,lint,docs]" "tree-sitter>=0.23" "tree-sitter-c>=0.23"
+          else
+            uv pip install --system --python ${{ matrix.python-version }} -e ".[dev]"
+          fi
 
       - name: ruff check
-        run: uv run ruff check .
+        run: python -m ruff check .
 
       - name: ruff format
-        run: uv run ruff format --check .
+        run: python -m ruff format --check .
 
       - name: mypy
-        run: uv run mypy --strict headerkit/
+        if: matrix.python-version != '3.13t'
+        run: python -m mypy --strict headerkit/
 
       - name: pytest
-        run: uv run pytest tests/test_public_api.py
+        run: python -m pytest tests/test_public_api.py
