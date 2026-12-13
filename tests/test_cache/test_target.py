@@ -52,6 +52,58 @@ class TestDetectProcessTriple:
             result = detect_process_triple()
             assert result == "aarch64-apple-darwin"
 
+    def test_android_unversioned_host_appends_python_api_level(self) -> None:
+        with (
+            patch(
+                "headerkit._target.sysconfig.get_config_var",
+                return_value="aarch64-unknown-linux-android",
+            ),
+            patch("headerkit._target.sys.getandroidapilevel", create=True, return_value=24),
+        ):
+            result = detect_process_triple()
+            assert result == "aarch64-unknown-linux-android24"
+
+    def test_android_32_bit_unversioned_host_appends_python_api_level(self) -> None:
+        with (
+            patch(
+                "headerkit._target.sysconfig.get_config_var",
+                return_value="armv7a-unknown-linux-androideabi",
+            ),
+            patch("headerkit._target.sys.getandroidapilevel", create=True, return_value=24),
+        ):
+            result = detect_process_triple()
+            assert result == "armv7a-unknown-linux-androideabi24"
+
+    def test_android_api_level_falls_back_to_sysconfig(self) -> None:
+        with (
+            patch(
+                "headerkit._target.sysconfig.get_config_var",
+                side_effect=["aarch64-unknown-linux-android", "24"],
+            ),
+            patch("headerkit._target.sys.getandroidapilevel", new=None, create=True),
+        ):
+            result = detect_process_triple()
+            assert result == "aarch64-unknown-linux-android24"
+
+    def test_android_versioned_host_is_unchanged(self) -> None:
+        with patch(
+            "headerkit._target.sysconfig.get_config_var",
+            return_value="aarch64-unknown-linux-android24",
+        ):
+            result = detect_process_triple()
+            assert result == "aarch64-unknown-linux-android24"
+
+    def test_android_without_api_level_is_unchanged(self) -> None:
+        with (
+            patch(
+                "headerkit._target.sysconfig.get_config_var",
+                side_effect=["aarch64-unknown-linux-android", None],
+            ),
+            patch("headerkit._target.sys.getandroidapilevel", new=None, create=True),
+        ):
+            result = detect_process_triple()
+            assert result == "aarch64-unknown-linux-android"
+
     def test_host_gnu_type_freebsd_with_version(self) -> None:
         with patch(
             "headerkit._target.sysconfig.get_config_var",

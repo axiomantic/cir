@@ -15,6 +15,10 @@ Auto-detection uses the most direct signal per platform:
 On pre-3.13 Linux, a musl libc sniff corrects ``linux-gnu`` to
 ``linux-musl`` when the running Python is linked against musl.
 
+On Android, ``HOST_GNU_TYPE`` may omit the API level required by LLVM.
+When it reports an unversioned Android target, Python's compile-time
+Android API level is appended without invoking an external command.
+
 For cross-compilation, set ``--target``, ``HEADERKIT_TARGET``, or
 ``[tool.headerkit] target`` explicitly.
 """
@@ -284,6 +288,22 @@ def _is_musl_linux() -> bool:
         return False  # os.confstr not available
 
 
+def _get_android_api_level() -> int | None:
+    """Return the Android API level this Python process was built against."""
+    get_api = getattr(sys, "getandroidapilevel", None)
+    if callable(get_api):
+        level = get_api()
+        if isinstance(level, int) and level > 0:
+            return level
+
+    raw = sysconfig.get_config_var("ANDROID_API_LEVEL")
+    if isinstance(raw, int) and raw > 0:
+        return raw
+    if isinstance(raw, str) and raw.isdigit() and int(raw) > 0:
+        return int(raw)
+    return None
+
+
 def detect_process_triple() -> str:
     """Detect the target triple for the current Python process.
 
@@ -310,6 +330,10 @@ def detect_process_triple() -> str:
     host_gnu: str | None = sysconfig.get_config_var("HOST_GNU_TYPE")
     if host_gnu:
         triple = host_gnu.strip().lower()
+        if triple.endswith(("-android", "-androideabi")):
+            api_level = _get_android_api_level()
+            if api_level is not None:
+                triple = f"{triple}{api_level}"
         # Pre-3.13 CPython may report linux-gnu on musl systems
         # (CPython issue #87278, fixed in 3.13 via #95855).
         # Correct using a runtime libc sniff.

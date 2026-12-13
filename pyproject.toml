@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "headerkit"
-version = "0.51.0"
+version = "0.51.1"
 description = "The universal C/C++/Nim header and AST parser and FFI declaration generator for Python (cffi, ctypes, Cython, pyi), Nim, Mojo, LuaJIT, TypeScript/Wasm, C shims, JSON IR, and LLM prompts."
 readme = "README.md"
 license = "MIT AND Apache-2.0 WITH LLVM-exception"
