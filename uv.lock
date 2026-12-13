@@ -435,7 +435,7 @@ wheels = [
 
 [[package]]
 name = "headerkit"
-version = "0.51.2"
+version = "0.51.3"
 source = { editable = "." }
 
 [package.optional-dependencies]
