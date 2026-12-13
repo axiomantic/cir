@@ -330,17 +330,21 @@ def _recovered_bitfield_clause(field_decl: Node) -> Node | None:
     Both shapes denote the same C11 6.7.2.1p12 padding, and the ``ERROR`` one is
     recognized by its children rather than by its text.
 
-    Returns the ``ERROR`` node when it is shaped exactly like a bitfield clause
+    Returns the ``ERROR`` node when it is the sole ``ERROR`` child, there is no
+    sibling ``bitfield_clause``, and it is shaped exactly like a bitfield clause
     -- ``:`` followed by one expression -- otherwise ``None``. Invalid C also
-    yields an ``ERROR`` child holding a number, and reading a width out of one
-    would fabricate padding the source never declared.
+    yields an ``ERROR`` child holding a number (or a ``bitfield_clause`` next to
+    a trailing ``ERROR``), and reading a width out of one would fabricate padding
+    the source never declared.
     """
-    for child in field_decl.children:
-        if child.type != "ERROR":
-            continue
-        parts = list(child.children)
-        if len(parts) == 2 and parts[0].type == ":" and parts[1].is_named:
-            return child
+    if any(c.type == "bitfield_clause" for c in field_decl.children):
+        return None
+    error_children = [c for c in field_decl.children if c.type == "ERROR"]
+    if len(error_children) != 1:
+        return None
+    parts = list(error_children[0].children)
+    if len(parts) == 2 and parts[0].type == ":" and parts[1].is_named:
+        return error_children[0]
     return None
 
 
@@ -1823,7 +1827,10 @@ class TreeSitterBackend:
                             # that reconstructs layout cannot place the following
                             # fields without knowing these bits are spoken for.
                             if not f_name and f_decl.is_missing:
-                                if bit_width is None:
+                                # tree-sitter 0.27+ (and `unsigned int : 8 9;` on earlier versions)
+                                # emits a MISSING field_identifier + bitfield_clause alongside a
+                                # trailing ERROR node for malformed members; do not fabricate padding.
+                                if bit_width is None or any(c.type == "ERROR" for c in child.children):
                                     continue
                                 fields.append(
                                     Field(

@@ -1430,6 +1430,8 @@ class TestUnnamedBitfieldPadding:
         [
             "unsigned long long 8;",
             "unsigned long long : 8 9;",
+            "unsigned int : 8 9;",
+            "unsigned long long : 8 : 9;",
         ],
     )
     def test_a_malformed_member_does_not_become_invented_padding(self, body: str) -> None:
