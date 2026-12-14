@@ -12,6 +12,7 @@ updates:
   # pip ecosystem for Python dependencies
   - package-ecosystem: "pip"
     directory: "/"
+    versioning-strategy: "increase-if-necessary"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
